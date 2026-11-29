@@ -1,5 +1,4 @@
 name: Build Windows
-
 on:
   push:
     branches: [main, master]
@@ -11,28 +10,33 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      - name: Setup Node
+      - name: Setup Node.js
         uses: actions/setup-node@v4
         with:
-          node-version: 20
+          node-version: 22
+          cache: 'npm'
 
       - name: Setup Rust
         uses: dtolnay/rust-toolchain@stable
 
-      - name: Install frontend dependencies
+      - name: Install dependencies
         run: npm install
+
+      - name: Tauri Init
+        run: >
+          npm run tauri init -- --ci
+          --app-name "nova-explorer"
+          --window-title "nova-explorer"
+          --frontend-dist dist
+          --dev-path http://localhost:5173
+          --before-build-command "npm run build"
+          --identifier com.novaexplorer.app
 
       - name: Build Tauri app
         uses: tauri-apps/tauri-action@v0
-        env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         with:
-          tagName: nova-v__VERSION__
-          releaseName: "Nova Explorer v__VERSION__"
-          releaseBody: "自动构建的 Windows 版本"
-          releaseDraft: true
-          prerelease: false
-          args: --target x86_64-pc-windows-msvc
+          args: --ci --target x86_64-pc-windows-msvc
+          includeDebug: false
 
       - name: Upload artifact
         uses: actions/upload-artifact@v4
